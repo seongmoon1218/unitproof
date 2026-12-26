@@ -1,0 +1,31 @@
+# dependencies
+node_modules/
+
+# Next.js build output / static export
+.next/
+out/
+next-env.d.ts
+tsconfig.tsbuildinfo
+
+# environment files (never commit secrets)
+.env
+.env.*
+
+# logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# test / coverage output
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# scratch / OS files
+.tmp/
+.DS_Store
+Thumbs.db

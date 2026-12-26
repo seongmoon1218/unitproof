@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "0.3-scaffold",
+  "status": "scaffold",
+  "notes": "OAW (Open Agentic Web Challenge) metadata scaffold. The final manifest and network JSON are intended to be generated/validated with cognizant-ai-labs/agentic-web build_network.mjs + conformance/check_site.mjs after the production URL exists.",
+  "site": {
+    "name": "UnitProof",
+    "tagline": "Deterministic unit & dimension checker for engineering calculation sheets — in your browser.",
+    "description": "UnitProof reads an engineering calculation sheet (.xlsx) locally in the visitor's browser, propagates physical units through formulas (mathjs AST) and flags unit mismatches, hidden conversion constants, missing units, non-physical values and broken references with rules U1–U8. The LLM only explains verdicts; it never does the math.",
+    "homepage": "https://REPLACE-WITH-AMPLIFY-APP-URL.amplifyapp.com/",
+    "language": "en",
+    "license": "MIT"
+  },
+  "networks": [
+    {
+      "id": "unitproof",
+      "name": "UnitProof Review Network",
+      "description": "A front agent that runs the deterministic review on the visited page and a flag explainer that explains engine verdicts.",
+      "hocon": "/unitproof.hocon",
+      "network": "/unitproof.network.json",
+      "frontAgent": "unitproof_assistant",
+      "runtime": {
+        "mode": "browser",
+        "entry": "/runtime/index.js",
+        "status": "pending — copy from agentify-website skill runtime/"
+      },
+      "agents": [
+        {
+          "name": "unitproof_assistant",
+          "role": "front agent — loads samples, runs the review, lists flags and routes explanations",
+          "tools": [
+            "website_run_review",
+            "website_list_flags",
+            "website_get_flag_detail",
+            "website_load_sample",
+            "website_explain_flag"
+          ]
+        },
+        {
+          "name": "flag_explainer",
+          "role": "explains a single deterministic flag verdict (never computes)",
+          "tools": ["website_get_flag_detail"]
+        }
+      ]
+    }
+  ],
+  "siteTools": [
+    {
+      "name": "website_run_review",
+      "description": "Run the deterministic U1–U8 review on an .xlsx loaded in the page (sample name or visitor-selected file) and return the report summary + flags.",
+      "readOnly": true,
+      "input": { "sample": "insulated-cup | beam-check | circuit-power | (uploaded file held in page state)" }
+    },
+    {
+      "name": "website_list_flags",
+      "description": "List the flags of the current review (severity, rule, sheet, cell, message, fix).",
+      "readOnly": true,
+      "input": { "severity": "all | fail | warn | info" }
+    },
+    {
+      "name": "website_get_flag_detail",
+      "description": "Return one flag verdict: cell, formula, declared/computed unit, message, fix, related cells.",
+      "readOnly": true,
+      "input": { "id": "flag id (e.g. U1-C13)" }
+    },
+    {
+      "name": "website_load_sample",
+      "description": "Load one of the three public textbook samples in the page (insulated-cup, beam-check, circuit-power).",
+      "readOnly": true,
+      "input": { "sample": "insulated-cup | beam-check | circuit-power" }
+    },
+    {
+      "name": "website_explain_flag",
+      "description": "Explain one flag using the visitor's BYOK model (prompt = engine verdict JSON only) or the deterministic offline explainer.",
+      "readOnly": true,
+      "input": { "id": "flag id" }
+    }
+  ],
+  "llm": {
+    "byok": true,
+    "hostPays": false,
+    "keyStorage": "browser tab memory only (React state)",
+    "providerUi": "AI model settings dialog — OpenAI-compatible base URL, model, key",
+    "policy": "The LLM never does the math: prompts contain only deterministic engine verdicts."
+  },
+  "privacy": {
+    "slyData": false,
+    "workbookUpload": false,
+    "shareTransport": "url-fragment (lz-string compressed compact report)",
+    "analytics": false
+  },
+  "links": {
+    "linksFile": "/links.json",
+    "allowedPeers": [],
+    "peerSites": [
+      {
+        "id": "unitatlas",
+        "name": "UnitAtlas",
+        "description": "Planned partner agentic site that answers unit / SI-prefix definition questions (stretch goal).",
+        "status": "planned"
+      }
+    ]
+  },
+  "conformance": {
+    "checkSite": "pending — run `node conformance/check_site.mjs https://<production-url>/` after deployment",
+    "wellKnown": "pending"
+  }
+}

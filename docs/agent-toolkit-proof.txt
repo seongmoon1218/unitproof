@@ -1,0 +1,34 @@
+UnitProof — AWS Agent Toolkit (aws-amplify skill) usage proof
+============================================================
+
+STATUS: PENDING — this environment has no AWS account / `aws login` session yet,
+so the AWS CLI + Agent Toolkit commands below have NOT been executed here.
+Complete this file on the day the user signs in (AWS account step).
+
+1) Environment check (to be recorded)
+   $ node --version                     # Node 22.12+ (local build used v22.12.0)
+   $ aws --version                      # needs AWS CLI v2.43.0+ (provides `aws amplifygen3`)
+   $ aws login                          # user approves the device/browser sign-in once (USER ACTION)
+
+2) Install the Amplify skill for the coding agent
+   $ aws agent-toolkit add-skill --skill-name aws-amplify
+   > paste full stdout here (skill name + version + install path)
+
+3) Verify the CLI and read the skill
+   $ aws amplifygen3 help
+   > paste help excerpt here
+   > paste a log line / screenshot showing the agent read the installed aws-amplify skill
+
+4) Scaffold + deploy following the skill
+   $ aws amplifygen3 local init --type fullstack       # in projects/unitproof (adds Amplify Gen 3 backend)
+   $ aws amplifygen3 deploy                            # preview URL → smoke test
+   $ aws amplifygen3 deploy --env production           # production URL https://<app>.amplify.app
+
+5) Proof that the deployment followed the skill (1 line)
+   e.g. "Used the aws-amplify skill's Hosting + Gen 3 backend flow; static `out/` exported by Next.js 16 is served by Amplify Hosting (amplify.yml, baseDirectory: out) on the Amplify Basic plan ($0)."
+
+Notes
+- Until this is completed, the Amplify-ready artifacts in this repo are:
+    * amplify.yml            — static-export build spec (artifacts: out, customHeaders CORS)
+    * migrations/0001_init.sql — PostgreSQL 17 + RLS draft for the Gen 3 full-stack path
+    * public/agent-manifest.json — OAW agentic metadata scaffold

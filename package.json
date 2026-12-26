@@ -1,0 +1,36 @@
+{
+  "name": "unitproof",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Deterministic unit & dimension checker for engineering calculation sheets. Your sheet never leaves your browser; the LLM never does the math.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "node scripts/serve-out.mjs",
+    "samples": "python3 scripts/generate-samples.py",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "architecture": "python3 scripts/make_architecture.py",
+    "capture": "node scripts/capture-screenshots.mjs"
+  },
+  "dependencies": {
+    "lz-string": "^1.5.0",
+    "mathjs": "^15.3.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "playwright": "^1.66.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
