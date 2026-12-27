@@ -41,7 +41,7 @@ export default function AssistantPanel({ report, adapter, llmEnabled, onOpenSett
     <div className="card panel assistant" style={{ marginTop: 20 }}>
       <div className="assistant-head">
         <div className="assistant-title">
-          <span>🤖 Review assistant</span>
+          <span>⚡ Quick explain (BYOK)</span>
           <span className={`badge ${llmEnabled ? 'blue' : 'green'}`}>
             {llmEnabled ? 'BYOK model · your key, this tab only' : 'Offline deterministic text'}
           </span>

@@ -126,7 +126,7 @@ export default function LandingPage() {
         </p>
         <div className="principles">
           <span className="principle">
-            <span className="dot" /> Your sheet never leaves your browser
+            <span className="dot" /> Parsed and checked in this tab — no upload endpoint
           </span>
           <span className="principle">
             <span className="dot" /> The LLM never does the math
@@ -204,7 +204,11 @@ export default function LandingPage() {
         <div className="card step">
           <div className="step-num">4</div>
           <h3>Explain (optional)</h3>
-          <p>Deterministic fixes are always shown. Bring your own key if you want a model to phrase them — no math by the LLM.</p>
+          <p>
+            Deterministic fixes are always shown. Bring your own key if you want a model to phrase them — the assistant
+            reads the review summary and flags in this tab and sends them to the provider you choose; the LLM never does
+            the math.
+          </p>
         </div>
       </div>
 
@@ -213,12 +217,15 @@ export default function LandingPage() {
           🔒
         </div>
         <div>
-          <strong>“Your sheet never leaves your browser.”</strong>
+          <strong>Your workbook stays in this tab.</strong>
           <p>
             UnitProof is a static app: there is no upload endpoint. The workbook is read with SheetJS in this tab, the
-            checks run in local JavaScript, and the report exists only in memory. Sharing sends only the compressed
-            report in the URL fragment (<code>#r=…</code>), which browsers never transmit to any server. BYOK model keys
-            live in this tab&apos;s memory only.
+            U1–U8 checks run in local JavaScript, and the report lives in this tab (sessionStorage) — it is never sent
+            to a UnitProof server. Sharing sends only the compressed report in the URL fragment (<code>#r=…</code>),
+            which browsers never transmit to any server. If you use the assistant, it runs in this browser with your own
+            AI provider key: your chat messages and the review summary and flags it reads are sent to the LLM provider
+            you choose in its AI model settings. The deterministic checks and every number still come from the local
+            engine — the LLM only explains.
           </p>
         </div>
       </div>

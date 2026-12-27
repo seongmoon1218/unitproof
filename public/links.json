@@ -1,7 +1,6 @@
 {
-  "schemaVersion": "scaffold",
-  "site": "UnitProof",
-  "links": [],
-  "allowedPeers": [],
-  "note": "OAW peer-linking scaffold (cognizant-ai-labs/agentic-web spec). Populated when the UnitAtlas partner network is added."
+  "version": 1,
+  "networks": {
+    "unitproof": {}
+  }
 }

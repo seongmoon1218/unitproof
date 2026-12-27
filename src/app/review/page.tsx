@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Report } from '@/engine/types';
+import { REPORT_CHANGED_EVENT } from '@/lib/agent-bridge';
 import { getCurrentReport } from '@/lib/store';
 import ReportView from '@/components/ReportView';
 
@@ -11,8 +12,12 @@ export default function ReviewPage() {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    setReport(getCurrentReport());
+    const sync = () => setReport(getCurrentReport());
+    sync();
     setLoaded(true);
+    // The page's OAW assistant loads samples through the same store; refresh when it does.
+    window.addEventListener(REPORT_CHANGED_EVENT, sync);
+    return () => window.removeEventListener(REPORT_CHANGED_EVENT, sync);
   }, []);
 
   if (!loaded) {

@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "unitproof"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

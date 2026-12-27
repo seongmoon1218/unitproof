@@ -29,14 +29,32 @@ frontend:
     baseDirectory: out
     files:
       - '**/*'
+      # Next.js copies public/.well-known into out/.well-known; name it explicitly so the
+      # dot-directory is not skipped by the artifact glob (optional discovery files).
+      - '.well-known/**/*'
   cache:
     paths:
       - node_modules/**/*
   customHeaders:
-    # Agentic-web JSON files (OAW scaffold: agent-manifest.json, links.json, *.network.json)
-    # must be readable cross-origin by other agents. next.config headers() does not
-    # apply to static export, so CORS is attached here at the CDN layer.
+    # Agentic-web JSON files (agent-manifest.json, links.json, unitproof.network.json,
+    # agent-mcp.json, bridge/agent-manifest.json, .well-known/*.json) must be readable
+    # cross-origin by other agents. next.config headers() does not apply to static
+    # export, so CORS is attached here at the CDN layer.
+    # Amplify patterns: '*.json' matches root files, '**/*.json' nested files,
+    # '.well-known/*.json' the dot-directory; all three carry the same headers.
+    - pattern: '*.json'
+      headers:
+        - key: 'Access-Control-Allow-Origin'
+          value: '*'
+        - key: 'Cache-Control'
+          value: 'public, max-age=300'
     - pattern: '**/*.json'
+      headers:
+        - key: 'Access-Control-Allow-Origin'
+          value: '*'
+        - key: 'Cache-Control'
+          value: 'public, max-age=300'
+    - pattern: '.well-known/*.json'
       headers:
         - key: 'Access-Control-Allow-Origin'
           value: '*'

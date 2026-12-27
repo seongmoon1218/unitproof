@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "unitproof",
+      "front_man": "unitproof_assistant",
+      "aliases": [
+        "unitproof",
+        "unitproof_assistant"
+      ],
+      "url": "unitproof"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
