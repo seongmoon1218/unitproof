@@ -5,7 +5,10 @@
 > `public/runtime/`, `public/site-actions.js`, `public/site.js`, `src/components/AgenticAssistant.tsx`,
 > `src/lib/agent-bridge.ts`).
 >
-> **Not committed / not deployed yet.** `git push`, Amplify deploy, Devpost entry and payments were not touched.
+> **Updated 2026-12-28 00:12 KST:** committed and pushed to `seongmoon1218/unitproof` `main`
+> (`492d2d6`, then `542bfda`) and deployed to **https://unitproof.amplify.app** (AWS Amplify Gen 3).
+> Devpost entry and payments were not touched. See the live-deployment section at the end for the
+> curl results and the open CORS gap on Amplify Gen 3 static export.
 
 ## Checker and target
 
@@ -123,3 +126,50 @@ curl -sI https://<app>.amplify.app/unitproof.network.json | grep -i access-contr
 curl -sI https://<app>.amplify.app/.well-known/nsdeploy.json | grep -i access-control-allow-origin
 curl -s -o /dev/null -w "%{http_code}\n" https://<app>.amplify.app/runtime/index.js
 ```
+
+## Deployed on AWS Amplify Gen 3 — 2026-12-28 00:05–00:12 KST
+
+- **Live URL: https://unitproof.amplify.app** (Amplify Gen 3 app `unitproof`, account 263029279147,
+  region ap-southeast-2, production deployment `34bky41j02` ← first `b6wjj2rn3c`, commit `492d2d6`;
+  GitHub `seongmoon1218/unitproof` `main`). Build log: `npm ci` → vitest **115 passed (115)** →
+  `next build` (Next.js 16.5.3, static export, 6 pages) → `out/`.
+- Console settings used: Framework **Other**, install `npm ci`, build `npm run test && npm run build`,
+  output directory `out`; "Add a database and authentication" unchecked (no database, no paid resource).
+
+### Live HTTP checks (curl, 2026-12-28 00:07 KST)
+
+| Path | Status | Access-Control-Allow-Origin |
+| --- | --- | --- |
+| `/` | 200 (text/html) | — |
+| `/agent-manifest.json` | 200 (application/json) | **missing** |
+| `/links.json` | 200 | **missing** |
+| `/unitproof.network.json` | 200 | **missing** |
+| `/agent-mcp.json` | 200 | **missing** |
+| `/.well-known/nsdeploy.json` | 200 | **missing** |
+| `/samples/insulated-cup.xlsx` | 200 | — |
+| `/runtime/index.js` | 200 (text/javascript) | — |
+| `/review/` | 200 | — |
+
+Headers present on all: `server: CloudFront`, `strict-transport-security: max-age=47304000`,
+`x-content-type-options: nosniff`, `x-amplify-cache`, `cache-control: public, max-age=3, s-maxage=31536000, ...`.
+
+### CORS gap on Amplify Gen 3 static export (open)
+
+- The Gen 3 console does **not** read `amplify.yml` `customHeaders`, so the CORS rules written there
+  are not applied.
+- `next.config.mjs` now also declares `headers()` for the same JSON/xlsx paths (commit `542bfda`,
+  auto-deployed as `34bky41j02`). The AWS Gen 3 skill (`aws-amplify` v3, `references/core-routes.md`)
+  says Next.js `headers()` are applied at the edge, but on this app (console Framework "Other",
+  static export, no adapter) the header still does not appear. Next.js itself warns that `headers()`
+  is not applied with `output: 'export'`. Gen 3 only applies `next.config` headers via the
+  `@aws-amplifygen3/adapter-nextjs` build (`.amplify/` + `deployment-manifest.json`), which is an
+  SSR compute path and was deliberately not used (free plan / no WEB_COMPUTE).
+- Effect on the file check: M2 `manifest.cors` and N2 `network.cors` cannot PASS on this host until
+  CORS is supplied at the CDN layer (e.g. a CloudFront Response Headers Policy) or the site is served
+  by classic Amplify Hosting that honours `amplify.yml` `customHeaders`. Next step requires AWS
+  console/CloudShell access (the browser session ran out of usage credits mid-investigation).
+- Browser smoke on the live URL (Playwright headless Chromium, 1440×1000, 2026-12-28 00:11 KST): landing
+  h1 "Catch unit errors before the reviewer does."; clicking the first sample (insulated-cup) goes to
+  `/review/` and shows **35 / 100 · 17 cells · 3 FAIL · 1 WARN · 13 PASS**, flags U1-C7, U1-C13,
+  U6-C18, U3-C20; 0 console/page errors. Screenshots: `downloads/aws-unitproof-live.png`,
+  `downloads/aws-unitproof-live-review.png`.
