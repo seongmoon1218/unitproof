@@ -24,6 +24,7 @@ import {
   type UnitProofBridgeApi,
 } from '../src/lib/agent-bridge';
 import { clearCurrentReport, getCurrentReport, setCurrentReport } from '../src/lib/store';
+import { UNITATLAS_NETWORK_URL, UNITATLAS_ORIGIN, UNITATLAS_SITE_URL, atlasUnitUrl, flagAtlasUnits } from '../src/lib/atlas';
 
 const PROJECT = path.resolve(__dirname, '..');
 const SAMPLES_DIR = path.join(PROJECT, 'public/samples');
@@ -429,5 +430,59 @@ describe('OAW site-actions module (public/site-actions.js) + runtime registry', 
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('OAW partner link — UnitAtlas (second origin)', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(PROJECT, 'public/agent-manifest.json'), 'utf8'));
+  const network = JSON.parse(fs.readFileSync(path.join(PROJECT, 'public/unitproof.network.json'), 'utf8'));
+  const links = JSON.parse(fs.readFileSync(path.join(PROJECT, 'public/links.json'), 'utf8'));
+
+  it('allows only the UnitAtlas origin and keeps the closed peer policy (contact after consent)', () => {
+    expect(manifest.allowed_peers).toEqual([UNITATLAS_ORIGIN]);
+    expect(manifest.allowed_peers).toEqual(['https://seongmoon1218.github.io']);
+    expect(manifest.peer_policy.mode).toBe('closed');
+    expect(manifest.peer_policy.note).toContain('UnitAtlas');
+    expect(manifest.peer_policy.note).toContain('consent card');
+  });
+
+  it('links.json maps the unitatlas partner name to its network URL, and the manifest keeps links.json readable', () => {
+    expect(links.version).toBe(1);
+    expect(links.networks.unitproof.unitatlas).toBe(UNITATLAS_NETWORK_URL);
+    expect(links.networks.unitproof.unitatlas).toBe('https://seongmoon1218.github.io/unitatlas/unitatlas');
+  });
+
+  it('the network names the UnitAtlas partner URL, labels it on the consent card and keeps the partner rules', () => {
+    expect(network.link_labels[UNITATLAS_NETWORK_URL]).toBe('UnitAtlas');
+    const front = network.tools.find((t: any) => t.name === 'unitproof_assistant');
+    expect(front.tools).toContain(UNITATLAS_NETWORK_URL);
+    expect(front.tools).toContain('website_current_review');
+    const rules = network.commondefs.replacement_strings.partner_rules;
+    expect(rules).toContain('give its link from website_current_review');
+    expect(front.instructions).toContain('{partner_rules}');
+    expect(front.instructions).toContain('unitatlas_unitatlas');
+    // sample queries stay identical between the manifest and the hocon
+    expect(manifest.networks[0].sample_queries).toEqual(network.metadata.sample_queries);
+    expect(manifest.networks[0].sample_queries.some((q: string) => q.includes('kPa in bar'))).toBe(true);
+  });
+
+  it('the current review gives the agent the UnitAtlas link to pass on', () => {
+    const empty = summarizeReview(null);
+    expect(empty.partner.name).toBe('UnitAtlas');
+    expect(empty.partner.url).toBe(UNITATLAS_SITE_URL);
+    expect(empty.partner.network).toBe(UNITATLAS_NETWORK_URL);
+    const loaded = summarizeReview(sampleReport('insulated-cup.xlsx'));
+    expect(loaded.partner).toEqual(empty.partner);
+  });
+
+  it('atlas helpers build the UnitAtlas unit entry URL and pick the unit tokens of a flag', () => {
+    expect(atlasUnitUrl('kPa')).toBe('https://seongmoon1218.github.io/unitatlas/?unit=kPa');
+    expect(atlasUnitUrl('°C')).toBe('https://seongmoon1218.github.io/unitatlas/?unit=%C2%B0C');
+    expect(atlasUnitUrl('  ')).toBe('https://seongmoon1218.github.io/unitatlas/');
+    expect(flagAtlasUnits({ declaredUnit: 'mm', computedUnit: 'm' })).toEqual(['mm', 'm']);
+    expect(flagAtlasUnits({ declaredUnit: '°C', computedUnit: '°C' })).toEqual(['°C']);
+    expect(flagAtlasUnits({ declaredUnit: 'mm', computedUnit: undefined })).toEqual(['mm']);
+    expect(flagAtlasUnits({ declaredUnit: 'a b', computedUnit: '' })).toEqual([]);
+    expect(flagAtlasUnits({})).toEqual([]);
   });
 });

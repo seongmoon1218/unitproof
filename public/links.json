@@ -1,6 +1,8 @@
 {
   "version": 1,
   "networks": {
-    "unitproof": {}
+    "unitproof": {
+      "unitatlas": "https://seongmoon1218.github.io/unitatlas/unitatlas"
+    }
   }
 }

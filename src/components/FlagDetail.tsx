@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { Flag } from '@/engine/types';
 import type { ExplainAdapter } from '@/lib/ai';
+import { UNITATLAS_SITE_URL, atlasUnitUrl, flagAtlasUnits } from '@/lib/atlas';
 
 interface Props {
   flag: Flag | null;
@@ -54,6 +55,8 @@ export default function FlagDetail({ flag, adapter }: Props) {
       setCopied(false);
     }
   }
+
+  const atlasUnits = flagAtlasUnits(flag);
 
   return (
     <div className="card panel">
@@ -112,6 +115,38 @@ export default function FlagDetail({ flag, adapter }: Props) {
           <p className="detail-text">
             <strong>Related cells:</strong> {flag.relatedCells.join(', ')}
           </p>
+        ) : null}
+
+        {atlasUnits.length > 0 ? (
+          <div className="atlas-ref">
+            <div className="atlas-ref-head">
+              <span className="atlas-ref-badge">UnitAtlas Reference</span>
+              <span className="atlas-ref-sub">
+                Partner site — standard definition, dimension and exact conversion factor
+              </span>
+            </div>
+            <div className="atlas-ref-links">
+              {atlasUnits.map((unit) => (
+                <a
+                  key={unit}
+                  href={atlasUnitUrl(unit)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="atlas-ref-link"
+                >
+                  <span className="mono">{unit}</span> definition ↗
+                </a>
+              ))}
+              <a
+                href={UNITATLAS_SITE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="atlas-ref-link atlas-ref-all"
+              >
+                Open UnitAtlas ↗
+              </a>
+            </div>
+          </div>
         ) : null}
       </div>
 

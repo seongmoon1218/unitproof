@@ -144,7 +144,7 @@ header of a survey table (`Distance from wall (mm)`), with inline overrides (`0.
   MVP. Amplify Gen 3 roadmap: Postgres 17 + RLS (`migrations/0001_init.sql`, owner = `auth.uid()`).
 - **BYOK key**: React state in the report view only (`ModelSettingsDialog` → `LlmConfig`), not
   written to any storage. Requests go directly from the browser to the visitor's endpoint.
-- **CORS** for public JSON files (OAW scaffold) is applied at the CDN by the Amplify Gen 3
+- **CORS** for public JSON files (the OAW files) is applied at the CDN by the Amplify Gen 3
   deployment manifest: `scripts/amplify-bundle.mjs` bundles `out/` into `.amplify/` with a
   `headers` route (`^/.*\.json$` → `Access-Control-Allow-Origin: *`). Static export ignores
   `next.config.mjs` `headers()` and Gen 3 ignores `amplify.yml` `customHeaders`.
@@ -180,16 +180,36 @@ header of a survey table (`Distance from wall (mm)`), with inline overrides (`0.
 - **Keeping it live**: ping the production URL every ~3 days during judging (Jul 16–Feb 12)
   so the Amplify backend never idles out (7-day pause rule).
 
-## 7. Open Agentic Web (OAW) scaffold
+## 7. Open Agentic Web (OAW)
 
 `public/agent-manifest.json` (+ `public/links.json`) declares the site, the `unitproof` network
-(`unitproof_assistant` front agent + `flag_explainer`) and five read-only site tools
-(`website_run_review`, `website_list_flags`, `website_get_flag_detail`, `website_load_sample`,
-`website_explain_flag`), BYOK policy, privacy flags (no `sly_data`) and a planned partner site
-**UnitAtlas** (unit / SI-prefix definitions). Remaining OAW work: copy the runtime from
-`agentify-website`, expose the tools via `site-actions.js`, build `unitproof.network.json` with
-`build_network.mjs`, add CORS-served `.well-known/*` files, then run
-`conformance/check_site.mjs https://<production-url>/`.
+(`unitproof_assistant` front agent + `flag_explainer`) and six site tools: four reads
+(`website_current_review`, `website_list_flags`, `website_get_flag_detail`,
+`website_explain_flag`) and two reversible page-state writes (`website_load_sample`,
+`website_run_review`); none is irreversible. BYOK policy, privacy flags (no `sly_data`) and the
+closed peer policy with `allowed_peers: ["https://seongmoon1218.github.io"]` are in the same
+manifest.
+
+- `oaw/unitproof.hocon` → `public/unitproof.network.json` with the official
+  `build_network.mjs` (validated by `--check`).
+- `public/runtime/` is the reference runtime from `cognizant-ai-labs/agentic-web`
+  (Apache-2.0, unmodified); `public/site.js` boots it in the **Ask UnitProof** section;
+  `public/site-actions.js` registers the six actions and calls `window.UnitProofBridge`
+  (`src/lib/agent-bridge.ts`), the same engine the page UI uses.
+- `public/bridge/action-bridge.html` + `bridge/agent-manifest.json` are written by the build
+  (this site shares no reads with callers, so there is no `bridge/bridge-actions.js`).
+- **Partner site UnitAtlas** (separate origin: `https://seongmoon1218.github.io/unitatlas/`,
+  repo `seongmoon1218/unitatlas`): a deterministic SI unit / dimension / prefix / conversion
+  reference. The `unitproof_assistant` lists the partner network URL
+  `https://seongmoon1218.github.io/unitatlas/unitatlas` in its `tools`, `link_labels` gives the
+  consent-card name **UnitAtlas**, and `partner_rules` tells the agent how to read the answer and
+  to give the visitor UnitAtlas's link from `website_current_review` (its `partner` field).
+  The runtime shows a consent card before any contact; the partner runs in the visitor's
+  browser on the visitor's key with only the actions UnitAtlas's bridge shares with this site.
+- `src/lib/atlas.ts` builds the UnitAtlas page links; `FlagDetail.tsx` shows the **UnitAtlas
+  Reference** block with the unit's definition link (`?unit=<symbol>`).
+- Verified with `conformance/check_site.mjs` (22/22 file checks PASS, see
+  `docs/oaw-conformance-result.md`) and `check_partner.mjs` on both networks.
 
 ## 8. Testing
 
@@ -201,7 +221,10 @@ header of a survey table (`Distance from wall (mm)`), with inline overrides (`0.
   determinism, suite totals (14 issues, 65 checks).
 - `tests/report.test.ts` — 11 tests: JSON/Markdown, share codec round-trip, offline explainer,
   prompt guardrails, BYOK adapter against a mock OpenAI-compatible server.
-- **99 tests, all passing** (`npm test`, ~1.2 s).
+- `tests/oaw.test.ts` — 21 tests: bridge summary helpers, stateful actions, `site-actions.js`
+  through the real runtime `ActionRegistry`, and the UnitAtlas partner link (manifest
+  `allowed_peers`, `links.json`, `link_labels`/`partner_rules`, atlas URL helpers).
+- **120 tests, all passing** (`npm test`, ~1.7 s).
 - End-to-end visual check: `scripts/capture-screenshots.mjs` drives headless Chromium through
   landing → sample → review → explain → share → beam → circuit → saved reviews → mobile (0 console
   errors) and writes `downloads/unitproof-preview-1.png`, `2.png` and `docs/screenshots/*.png`.
@@ -213,5 +236,6 @@ header of a survey table (`Distance from wall (mm)`), with inline overrides (`0.
 - Supported formula subset: `+ − × ÷ ^`, comparisons, `PI, SQRT, ABS, ROUND*, SUM, AVERAGE,
   MIN, MAX, POWER, IF`, basic math functions. Excel-only functions are skipped (no false flags).
 - Only single-sheet formulas (no cross-sheet refs), no named ranges, no array formulas.
-- Auth/DB (Amplify Gen 3) and the OAW runtime are scaffolded, not wired, in this local MVP.
+- Auth/DB sync (Amplify Gen 3 Postgres) is still a roadmap item; the OAW runtime is active
+  (reference runtime, six site actions, UnitAtlas partner network).
 - Shares are PNG-free snapshots of the report (no workbook data).

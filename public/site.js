@@ -21,7 +21,7 @@ export class AssistantMount {
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
   static GREETING =
-    "I can load a public sample calculation sheet, run UnitProof's deterministic unit review (rules U1–U8) in this tab, list the flags and explain one flag. Add your own AI provider key in AI model settings below to start.";
+    "I can load a public sample calculation sheet, run UnitProof's deterministic unit review (rules U1–U8) in this tab, list the flags and explain one flag. When a unit's definition, SI prefix or conversion factor is in question, I can also ask the partner site UnitAtlas — after you approve the contact. Add your own AI provider key in AI model settings below to start.";
 
   /**
    * The confirmation dialog's words for each irreversible action. UnitProof registers

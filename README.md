@@ -78,7 +78,7 @@ to regenerate the samples.
 
 ```bash
 npm ci
-npm test                 # 99 tests (units, rules U1–U8, samples, report, BYOK mock)
+npm test                 # 120 tests (units, rules U1–U8, samples, report, BYOK mock, OAW)
 npm run build            # Next.js 16 static export → ./out
 npm start                # serves ./out at http://localhost:4173/
 # or: npm run dev        # dev server at http://localhost:3000/
@@ -106,7 +106,7 @@ Formulas use Excel syntax (`=C9*C12*C7/C8`, `=PI()*C11*C10`, `=SUM(C5:C9)`, …)
 ![Architecture](docs/architecture.png)
 
 See **[docs/architecture.md](docs/architecture.md)** for the full design (unit model, AST
-propagation, rule semantics, privacy boundaries, amplify roadmap, OAW scaffold).
+propagation, rule semantics, privacy boundaries, amplify roadmap, OAW layer and the UnitAtlas partner).
 
 - `src/engine/units.ts` — unit token parser + dimension algebra (`dim`, `scale`, `offset`)
 - `src/engine/xlsx-parse.ts` — SheetJS → cells, formulas, labels, unit declarations
@@ -136,7 +136,8 @@ propagation, rule semantics, privacy boundaries, amplify roadmap, OAW scaffold).
 ✓ tests/checks.test.ts   (30)   each rule U1–U8, documented conversions, multi-sheet, paste
 ✓ tests/samples.test.ts  (13)   exact planted errors per sample, scorecards, determinism
 ✓ tests/report.test.ts   (11)   JSON/Markdown, share codec, offline explainer, BYOK mock server
-Tests  99 passed (99)
+✓ tests/oaw.test.ts      (21)   OAW bridge, site actions through the runtime registry, UnitAtlas partner link
+Tests  120 passed (120)
 ```
 
 ## Deploy to AWS Amplify (draft)
@@ -180,26 +181,48 @@ See `docs/oaw-conformance-result.md` for the live curl and OAW check results.
 > Running cost on Amplify Basic: **$0/month** — the app is static (CDN) and all computation runs
 > in the visitor's browser; the optional LLM uses the visitor's own key (BYOK).
 
-## Open Agentic Web scaffold
+## Open Agentic Web
 
-`public/agent-manifest.json` (plus `public/links.json`) declares the `unitproof` agent network and
-five read-only site tools (`website_run_review`, `website_list_flags`, `website_get_flag_detail`,
-`website_load_sample`, `website_explain_flag`), BYOK policy and privacy flags. It is a scaffold:
-the runtime, `unitproof.network.json`, `.well-known/*` files and a partner site (**UnitAtlas**,
-unit/SI-prefix definitions) are the planned OAW layer, to be generated with
-`cognizant-ai-labs/agentic-web` scripts and validated with `conformance/check_site.mjs`.
+The site is an Open Agentic Web (MVP Profile 0.3) site with the reference runtime
+(`public/runtime/`, Apache-2.0, unmodified):
+
+- `public/agent-manifest.json` — network `unitproof` (front man `unitproof_assistant`, hocon
+  `./unitproof.network.json`), BYOK router `https://api.otari.ai/api/v1`, six read-only or
+  reversible site actions (`website_current_review`, `website_load_sample`, `website_run_review`,
+  `website_list_flags`, `website_get_flag_detail`, `website_explain_flag`), no `sly_data`.
+- `oaw/unitproof.hocon` → `public/unitproof.network.json` (built with `build_network.mjs`):
+  two agents — `unitproof_assistant` and `flag_explainer` — plus the partner network below.
+- `public/site-actions.js` (registers the six actions) + `src/lib/agent-bridge.ts`
+  (`window.UnitProofBridge`, the same engine as the page UI) + `public/site.js` (boots the
+  runtime in the **Ask UnitProof** section).
+- **Partner site UnitAtlas** — a separate static origin,
+  **https://seongmoon1218.github.io/unitatlas/** (repo `seongmoon1218/unitatlas`): a
+  deterministic SI unit, dimension, prefix and conversion reference. UnitProof links it in three
+  places: `allowed_peers: ["https://seongmoon1218.github.io"]` with the closed peer policy,
+  `links.json` → `unitatlas`, and the network's `tools`, `link_labels` and `partner_rules`. The
+  assistant asks UnitAtlas (tool `unitatlas_unitatlas`) when a unit's definition, SI prefix or
+  conversion factor is in question; the runtime shows a consent card before any contact, and
+  the visitor's own key runs the partner's network. UnitAtlas shares its five read-only actions
+  through its action bridge (`bridge/bridge-actions.js`, `callerOrigins: ["*"]` — public
+  reference facts only). The flag detail card also carries a **UnitAtlas Reference** block that
+  opens the UnitAtlas entry for the flag's unit (`?unit=kPa`).
+- `docs/oaw-conformance-result.md` — file-check record (22/22 PASS on the live URL, including
+  M5 `manifest.peer_policy` and N9 `network.peers`), the page-check PASS record, and the
+  partner-link verification.
 
 ## Project structure
 
 ```
 unitproof/
 ├─ src/engine/            deterministic engine (units, xlsx-parse, formula, checks, report, parse-table)
-├─ src/lib/               ai (BYOK adapter + offline explainer), share-codec, store
+├─ src/lib/               ai (BYOK adapter + offline explainer), agent-bridge, atlas (UnitAtlas link), share-codec, store
 ├─ src/components/        UploadDropzone, SummaryCards, FlagTable, FlagDetail, AssistantPanel, …
 ├─ src/app/               /, /review, /reviews, /share (Next.js App Router, static export)
 ├─ public/samples/        insulated-cup.xlsx, beam-check.xlsx, circuit-power.xlsx
-├─ public/agent-manifest.json, links.json      OAW scaffold
-├─ tests/                 vitest suite (99 tests)
+├─ public/agent-manifest.json, links.json, unitproof.network.json, site.js, site-actions.js
+├─ public/runtime/, bridge/, .well-known/   OAW runtime, action bridge, discovery files
+├─ oaw/unitproof.hocon    OAW network source (build with build_network.mjs)
+├─ tests/                 vitest suite (120 tests)
 ├─ scripts/               generate-samples.py, make_architecture.py, serve-out.mjs, capture-screenshots.mjs,
 │                         amplify-bundle.mjs (static export + deployment manifest → .amplify/)
 ├─ docs/                  architecture.md (+png), screenshots/, agent-toolkit-proof.txt
@@ -215,8 +238,13 @@ unitproof/
 - Sheet parsing is convention-based (see "Sheet convention"); arbitrary layouts are not guaranteed.
 - Supported formulas: `+ − × ÷ ^`, comparisons, `PI, SQRT, ABS, ROUND, SUM, AVERAGE, MIN, MAX,
   POWER, IF` and basic math functions; single-sheet references only; no named ranges.
-- Auth/DB sync and the OAW runtime are scaffolded (planned Amplify Gen 3 / agentify-website steps),
-  not active in this local MVP.
+- The assistant needs the visitor's own AI provider key (BYOK); nothing is publisher-funded.
+- A partner call (UnitAtlas) happens only after the visitor agrees on the consent card, runs in
+  the visitor's browser on their key, and costs more than the card's token estimate; the
+  visitor can decline and the chat then says so. UnitAtlas shares no write, so its answers are
+  read-only reference facts.
+- Auth/DB sync (saved reviews in Postgres) is still a roadmap item; saved reviews stay in
+  `localStorage` in this static build.
 
 ## License
 

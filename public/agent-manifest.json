@@ -13,6 +13,7 @@
         "Load the insulated cup sample and review its units.",
         "What flags were found in the current review?",
         "Explain flag U1 in detail.",
+        "What is 1 kPa in bar, and which unit trap is that?",
         "Can you write my thesis for me?"
       ]
     }
@@ -22,11 +23,13 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "https://seongmoon1218.github.io"
+  ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Local agents and page-local actions only."
+    "note": "Calls the partner site in allowed_peers (UnitAtlas) only after the visitor agrees on a consent card."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

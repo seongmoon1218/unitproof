@@ -18,6 +18,7 @@ import { reviewWorkbook } from '@/engine';
 import type { Flag, Report, Severity, SummaryCounts } from '@/engine/types';
 import { offlineExplainFlag } from '@/lib/ai';
 import { getCurrentReport, setCurrentReport } from '@/lib/store';
+import { UNITATLAS_PARTNER, type PartnerLink } from '@/lib/atlas';
 
 export const SAMPLE_IDS = ['insulated-cup', 'beam-check', 'circuit-power'] as const;
 export type SampleId = (typeof SAMPLE_IDS)[number];
@@ -71,6 +72,8 @@ export interface ReviewSummary {
   flagCount: number;
   sampleIds: string[];
   note?: string;
+  /** The partner site UnitAtlas: link and network URL for unit definitions and conversions. */
+  partner: PartnerLink;
 }
 
 export type ReviewResult = ReviewSummary | BridgeRefusal;
@@ -135,6 +138,7 @@ export function summarizeReview(report: Report | null): ReviewSummary {
       flagCount: 0,
       sampleIds: [...SAMPLE_IDS],
       note: 'No review is loaded in this tab yet. Call website_load_sample to load a public sample and review it.',
+      partner: UNITATLAS_PARTNER,
     };
   }
   return {
@@ -145,6 +149,7 @@ export function summarizeReview(report: Report | null): ReviewSummary {
     flags: report.flags.map(summarizeFlag),
     flagCount: report.flags.length,
     sampleIds: [...SAMPLE_IDS],
+    partner: UNITATLAS_PARTNER,
   };
 }
 
