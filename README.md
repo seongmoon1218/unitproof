@@ -158,6 +158,19 @@ frontend:
 1. Connect this repository in **AWS Amplify Hosting** (Basic plan, **$0/month** — static files
    only, no SSR compute) and let it use `amplify.yml`.
 2. The live URL is `https://<app>.amplify.app/` — no login is needed to review samples.
+
+**Live deployment: AWS Amplify Gen 3, static, $0 — https://unitproof.amplify.app/**
+
+The repository root carries `amplify.jsonc` (`output_directory: .amplify`, build
+`npm run test && npm run build && node scripts/amplify-bundle.mjs`). Next.js `output: 'export'`
+drops `next.config.mjs` `headers()` and Amplify Gen 3 ignores `amplify.yml` `customHeaders`;
+Gen 3 applies response headers only from the deployment manifest. `scripts/amplify-bundle.mjs`
+copies the static export `out/` to `.amplify/static/` and writes a static-only
+`.amplify/deployment-manifest.json` (`compute: {}`) whose `headers` route adds
+`Access-Control-Allow-Origin: *` to `*.json`, so other agents can read `agent-manifest.json`,
+`unitproof.network.json`, `links.json`, `agent-mcp.json` and `.well-known/*.json` cross-origin.
+See `docs/oaw-conformance-result.md` for the live curl and OAW check results.
+
 3. Optional full-stack path (Amplify Gen 3: Hosting + PostgreSQL 17 + Better Auth + Data API):
    `aws login` → `aws agent-toolkit add-skill --skill-name aws-amplify` →
    `aws amplifygen3 local init --type fullstack` → apply `migrations/0001_init.sql` →
@@ -187,10 +200,12 @@ unitproof/
 ├─ public/samples/        insulated-cup.xlsx, beam-check.xlsx, circuit-power.xlsx
 ├─ public/agent-manifest.json, links.json      OAW scaffold
 ├─ tests/                 vitest suite (99 tests)
-├─ scripts/               generate-samples.py, make_architecture.py, serve-out.mjs, capture-screenshots.mjs
+├─ scripts/               generate-samples.py, make_architecture.py, serve-out.mjs, capture-screenshots.mjs,
+│                         amplify-bundle.mjs (static export + deployment manifest → .amplify/)
 ├─ docs/                  architecture.md (+png), screenshots/, agent-toolkit-proof.txt
 ├─ migrations/0001_init.sql                   Amplify Gen 3 Postgres + RLS draft
-├─ amplify.yml            Amplify Hosting build spec (static out/)
+├─ amplify.jsonc          Amplify Gen 3 app config (static export + deployment manifest bundle)
+├─ amplify.yml            classic Amplify Hosting build spec (static out/)
 ├─ next.config.mjs        output: 'export', trailingSlash
 └─ LICENSE                MIT
 ```

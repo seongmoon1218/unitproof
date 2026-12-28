@@ -153,21 +153,55 @@ curl -s -o /dev/null -w "%{http_code}\n" https://<app>.amplify.app/runtime/index
 Headers present on all: `server: CloudFront`, `strict-transport-security: max-age=47304000`,
 `x-content-type-options: nosniff`, `x-amplify-cache`, `cache-control: public, max-age=3, s-maxage=31536000, ...`.
 
-### CORS gap on Amplify Gen 3 static export (open)
+### CORS on Amplify Gen 3 static export — resolved 2026-12-28 10:08 KST
 
-- The Gen 3 console does **not** read `amplify.yml` `customHeaders`, so the CORS rules written there
-  are not applied.
-- `next.config.mjs` now also declares `headers()` for the same JSON/xlsx paths (commit `542bfda`,
-  auto-deployed as `34bky41j02`). The AWS Gen 3 skill (`aws-amplify` v3, `references/core-routes.md`)
-  says Next.js `headers()` are applied at the edge, but on this app (console Framework "Other",
-  static export, no adapter) the header still does not appear. Next.js itself warns that `headers()`
-  is not applied with `output: 'export'`. Gen 3 only applies `next.config` headers via the
-  `@aws-amplifygen3/adapter-nextjs` build (`.amplify/` + `deployment-manifest.json`), which is an
-  SSR compute path and was deliberately not used (free plan / no WEB_COMPUTE).
-- Effect on the file check: M2 `manifest.cors` and N2 `network.cors` cannot PASS on this host until
-  CORS is supplied at the CDN layer (e.g. a CloudFront Response Headers Policy) or the site is served
-  by classic Amplify Hosting that honours `amplify.yml` `customHeaders`. Next step requires AWS
-  console/CloudShell access (the browser session ran out of usage credits mid-investigation).
+- What did not work: the Gen 3 console does not read `amplify.yml` `customHeaders`; Next.js
+  `headers()` in `next.config.mjs` (commit `542bfda`, deployment `34bky41j02`) is dropped by
+  `output: 'export'` (Next.js prints `headers will not automatically work with output: export`);
+  adding `amplify.jsonc` alone (commit `fa70ac1`, deployment `kw186c1bv2`, Succeeded 12s) still
+  produced no header. In this account there is no CloudFront distribution to attach a Response
+  Headers Policy to (`aws cloudfront list-distributions` → empty) and no classic Amplify Hosting
+  app (`aws amplify list-apps` → `{"apps": []}`).
+- **Fix — Amplify Gen 3 deployment manifest** (commit `4a39fe0`, deployment **`o3gtbmyjqn`**,
+  production, Succeeded 13s, 2026-12-28 10:07 KST): `scripts/amplify-bundle.mjs` wraps the static
+  export into `.amplify/` — `out/` is copied to `.amplify/static/`, and
+  `.amplify/deployment-manifest.json` declares `version: 1`, `compute: {}` (no SSR compute),
+  `staticAssets: "static"` and two routes:
+  1. `{ source: "^/.*\\.json$", target: { kind: "headers" }, headers: { "Access-Control-Allow-Origin": "*" } }`
+     — a `headers` route only adds response headers and evaluation continues;
+  2. `{ source: "^/.*$", target: { kind: "static" } }`.
+  `amplify.jsonc` sets `deploy.build = "npm run test && npm run build && node
+  scripts/amplify-bundle.mjs"` and `output_directory = ".amplify"`. The manifest was validated
+  with `@aws-amplifygen3/deployment-manifest` `validateHostingManifest` + fancy-regex check and
+  served locally with its hosting emulator (JSON → `Access-Control-Allow-Origin: *`, `/` and
+  `/review/` → 200 HTML, `/runtime/index.js` → 200, `/samples/insulated-cup.xlsx` → 200) before
+  pushing. Cost: same Amplify app, static edge hosting only — no database, no compute, no paid
+  resource.
+- **Live verification after `o3gtbmyjqn`** (curl, 2026-12-28 10:08–10:11 KST):
+
+| Path | Status | Access-Control-Allow-Origin |
+| --- | --- | --- |
+| `/agent-manifest.json` | 200 application/json | `*` |
+| `/unitproof.network.json` | 200 application/json | `*` |
+| `/links.json` | 200 application/json | `*` |
+| `/agent-mcp.json` | 200 application/json | `*` |
+| `/.well-known/nsdeploy.json` | 200 application/json | `*` |
+| `/.well-known/nsdeploy-agent.json` | 200 application/json | `*` |
+| `/bridge/agent-manifest.json` | 200 application/json | `*` |
+| `/`, `/review/`, `/reviews/`, `/share/` | 200 text/html | — |
+| `/runtime/index.js`, `/site.js`, `/site-actions.js` | 200 text/javascript | — |
+| `/samples/insulated-cup.xlsx` | 200 (xlsx MIME) | — |
+
+  Manifest-hosted responses carry `cache-control: no-cache` (platform default for this deployment
+  type) instead of the earlier `s-maxage=31536000` value; content types are unchanged.
+- **OAW file check on the live URL** (`node conformance/check_site.mjs https://unitproof.amplify.app/
+  --files-only`, 2026-12-28 10:08 KST): **22/22 PASS**, including **M2 `manifest.cors`**
+  (`agent-manifest.json sends Access-Control-Allow-Origin "*"`) and **N2 `network.cors`**
+  (`The network file sends Access-Control-Allow-Origin "*"`). The script's final `Result: FAIL …
+  the page check didn't run (--files-only)` line is only the `--files-only` marker; the page check
+  (P1–P6) still needs a Chrome with a working sandbox.
+- AWS billing after the change (`settings.aws.com/billing`, 2026-12-28 10:14 KST): **미수 금액
+  $0.00**, 무료 플랜, 남은 크레딧 $120.00, 남은 일수 183일 (Jun 27, 2027) — no charge.
 - Browser smoke on the live URL (Playwright headless Chromium, 1440×1000, 2026-12-28 00:11 KST): landing
   h1 "Catch unit errors before the reviewer does."; clicking the first sample (insulated-cup) goes to
   `/review/` and shows **35 / 100 · 17 cells · 3 FAIL · 1 WARN · 13 PASS**, flags U1-C7, U1-C13,

@@ -144,8 +144,10 @@ header of a survey table (`Distance from wall (mm)`), with inline overrides (`0.
   MVP. Amplify Gen 3 roadmap: Postgres 17 + RLS (`migrations/0001_init.sql`, owner = `auth.uid()`).
 - **BYOK key**: React state in the report view only (`ModelSettingsDialog` → `LlmConfig`), not
   written to any storage. Requests go directly from the browser to the visitor's endpoint.
-- **CORS** for public JSON files (OAW scaffold) is attached at the CDN via `amplify.yml`
-  `customHeaders` (static export ignores `next.config.mjs` `headers()`).
+- **CORS** for public JSON files (OAW scaffold) is applied at the CDN by the Amplify Gen 3
+  deployment manifest: `scripts/amplify-bundle.mjs` bundles `out/` into `.amplify/` with a
+  `headers` route (`^/.*\.json$` → `Access-Control-Allow-Origin: *`). Static export ignores
+  `next.config.mjs` `headers()` and Gen 3 ignores `amplify.yml` `customHeaders`.
 
 ## 5. Assistant (BYOK) — `src/lib/ai.ts`
 
@@ -164,9 +166,12 @@ header of a survey table (`Distance from wall (mm)`), with inline overrides (`0.
 - **Build**: `npm run build` → Next.js 16.5.3 (Turbopack) static export to `out/` (2.0 MB,
   scorecard ~5 s compile on 4 vCPU / 4 GB). `npm start` serves `out/` via
   `scripts/serve-out.mjs` (directory index, CORS for `*.json`).
-- **Amplify Hosting (static, $0 — Amplify Basic)**: `amplify.yml` → `npm ci`, `npm run test`,
-  `npm run build`, `artifacts.baseDirectory: out`, `customHeaders` CORS for `**/*.json`.
-  No SSR compute is consumed; CDN limits (1M requests, 100 GB) are far above demo traffic.
+- **AWS Amplify Gen 3 (static, $0 — Free plan)**: `amplify.jsonc` → `npm ci`,
+  `npm run test && npm run build && node scripts/amplify-bundle.mjs`, `output_directory: .amplify`.
+  The bundle is `out/` under `.amplify/static/` plus a static-only `deployment-manifest.json`
+  (`compute: {}`) whose `headers` route adds `Access-Control-Allow-Origin: *` to `*.json`.
+  The live URL is https://unitproof.amplify.app/. No SSR compute is consumed.
+  (`amplify.yml` is kept for classic Amplify Hosting, which honours `customHeaders`.)
 - **Amplify Gen 3 full-stack roadmap** (after `aws login` + Amplify skill install —
   `docs/agent-toolkit-proof.txt`): `aws amplifygen3 local init --type fullstack` →
   Better Auth (email + password) → `migrations/0001_init.sql` (reviews, review_items, RLS
