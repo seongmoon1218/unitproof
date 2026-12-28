@@ -1,0 +1,21 @@
+{
+  // AWS Amplify (Gen 3) app configuration.
+  // Next.js static export (`output: 'export'` in next.config.mjs) builds the whole
+  // site into ./out, so no framework adapter / SSR compute is needed: the app stays
+  // on static edge hosting only (no database, no server runtime, $0).
+  //
+  // Response headers (Access-Control-Allow-Origin for the public agentic-web JSON
+  // files) are declared in next.config.mjs `headers()`. Amplify reads Next.js
+  // `headers()` from the framework config and applies them at the edge, static
+  // files included, when the project is recognized as a Next.js static export.
+  "name": "unitproof",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run test && npm run build",
+    "output_directory": "out"
+  },
+  "env": {
+    "production": {},
+    "preview": {}
+  }
+}
