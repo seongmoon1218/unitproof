@@ -207,3 +207,56 @@ Headers present on all: `server: CloudFront`, `strict-transport-security: max-ag
   `/review/` and shows **35 / 100 · 17 cells · 3 FAIL · 1 WARN · 13 PASS**, flags U1-C7, U1-C13,
   U6-C18, U3-C20; 0 console/page errors. Screenshots: `downloads/aws-unitproof-live.png`,
   `downloads/aws-unitproof-live-review.png`.
+
+## Partner network UnitAtlas — linked 2026-12-28 11:00 KST
+
+Second, independent agentic origin: **UnitAtlas** — https://seongmoon1218.github.io/unitatlas/
+(repo `seongmoon1218/unitatlas`, GitHub Pages project site, `Access-Control-Allow-Origin: *` on
+every response). It is a deterministic SI unit, dimension, prefix and conversion reference with
+its own `unitatlas` network (`unitatlas_assistant` + `conversion_explainer`, five read-only site
+actions). Its conformance record: `projects/unitatlas/docs/oaw-conformance-result.md`.
+
+- **Commit `e4e9520`** (pushed to `seongmoon1218/unitproof` `main`) — Amplify Gen 3 production
+  deployment **`42ohb5c1zh`**, **Succeeded** (14 s, Active). `npm test` 120/120, `npm run
+  typecheck` clean, `npm run build` OK, `build_network.mjs --check` **OK (0 errors, 0 warnings)**.
+- **What changed**
+  - `public/agent-manifest.json`: `allowed_peers: ["https://seongmoon1218.github.io"]` (the exact
+    origin of UnitAtlas), `peer_policy.mode: "closed"`, note "…only after the visitor agrees on a
+    consent card", and a sample query about `1 kPa in bar`.
+  - `public/links.json`: `networks.unitproof.unitatlas` → `https://seongmoon1218.github.io/unitatlas/unitatlas`.
+  - `oaw/unitproof.hocon` → `public/unitproof.network.json`: `link_labels` (**UnitAtlas** for the
+    exact network URL), template `partner_rules` (link from `website_current_review`), the
+    partner URL in `unitproof_assistant.tools`, and a "How to work" line naming the tool
+    `unitatlas_unitatlas`.
+  - `src/lib/agent-bridge.ts`: `summarizeReview` now returns `partner` (name, url, network, what)
+    so the agent can give the UnitAtlas link.
+  - `src/lib/atlas.ts` (new) + `FlagDetail.tsx` + `globals.css`: the **UnitAtlas Reference** block
+    in the flag detail card (`?unit=<symbol>` links, e.g. `?unit=kPa`).
+  - `AgenticAssistant.tsx` + `public/site.js`: the Ask UnitProof copy mentions the partner and the
+    consent card.
+  - `tests/oaw.test.ts`: 5 new partner tests (total 120).
+- **Live file check after deploy** (`check_site.mjs https://unitproof.amplify.app/ --files-only`,
+  11:01 KST): **22 / 22 PASS, 0 WARN, 0 FAIL** — M5 `allowed_peers lists 1 partner origin`,
+  N8 `1 partner network, 0 named links, 0 MCP servers, 8 site actions`, N9 `Partners:
+  https://seongmoon1218.github.io/unitatlas/unitatlas`; M2/N2 CORS `*`.
+  Report: `work/oaw-check/unitproof-live-files-partner.txt`.
+- **`check_partner.mjs` (live, exit 0)**
+  - `https://unitproof.amplify.app/unitproof --origin https://seongmoon1218.github.io` → OK;
+    lists the UnitAtlas partner and `links.json: unitatlas → https://seongmoon1218.github.io/unitatlas/unitatlas`.
+  - `https://seongmoon1218.github.io/unitatlas/unitatlas --origin https://unitproof.amplify.app`
+    → OK; UnitAtlas's bridge shares its 5 reads (`callerOrigins: ["*"]`, public reference facts).
+  - `https://seongmoon1218.github.io/unitatlas/unitatlas` (callers view) → OK.
+- **Live browser check** (Playwright headless shell, 1440×1000, 11:05 KST; read-only):
+  `#agent-app.ns-composed-app` mounted, `6 website actions connected`, agents panel lists
+  `UnitAtlas — partner network — seongmoon1218.github.io/unitatlas/unitatlas`, cross-origin fetch
+  of the UnitAtlas manifest (200) and network (200, `unitatlas_assistant`) from the UnitProof
+  page, 0 console errors, 0 page errors, 0 failed requests. On `/review/` (insulated-cup) the
+  flag detail card shows **UNITATLAS REFERENCE** with `K definition ↗` →
+  `https://seongmoon1218.github.io/unitatlas/?unit=K` (live 200) and `Open UnitAtlas ↗`.
+  Screenshot: `downloads/unitproof-with-unitatlas.png`; report:
+  `work/oaw-check/live-verify-partner-2026-12-28.json`.
+- **Not re-run here**: the official page check P1–P6 (Chrome sandbox unavailable in this
+  container). With a partner in the network, the scripted model's turn C now calls
+  `unitatlas_unitatlas`; the runtime shows the consent card before any contact. Re-run both sites
+  on a machine with real Chrome: `node conformance/check_site.mjs https://unitproof.amplify.app/`
+  and `node conformance/check_site.mjs https://seongmoon1218.github.io/unitatlas/`.
