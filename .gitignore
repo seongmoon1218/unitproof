@@ -4,6 +4,9 @@ node_modules/
 # Next.js build output / static export
 .next/
 out/
+
+# Amplify Gen 3 deployment bundle (scripts/amplify-bundle.mjs)
+.amplify/
 next-env.d.ts
 tsconfig.tsbuildinfo
 

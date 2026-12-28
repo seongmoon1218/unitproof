@@ -4,15 +4,17 @@
   // site into ./out, so no framework adapter / SSR compute is needed: the app stays
   // on static edge hosting only (no database, no server runtime, $0).
   //
-  // Response headers (Access-Control-Allow-Origin for the public agentic-web JSON
-  // files) are declared in next.config.mjs `headers()`. Amplify reads Next.js
-  // `headers()` from the framework config and applies them at the edge, static
-  // files included, when the project is recognized as a Next.js static export.
+  // Response headers: Next.js `output: 'export'` drops next.config.mjs `headers()`,
+  // and Amplify Gen 3 does not read amplify.yml `customHeaders`. Amplify applies
+  // response headers only from a deployment manifest (.amplify/deployment-manifest.json,
+  // routes with target.kind "headers"), so scripts/amplify-bundle.mjs wraps the static
+  // export into .amplify/ with a static-only manifest carrying the CORS rule
+  // (Access-Control-Allow-Origin: * for the public agentic-web JSON files).
   "name": "unitproof",
   "deploy": {
     "install": "npm ci",
-    "build": "npm run test && npm run build",
-    "output_directory": "out"
+    "build": "npm run test && npm run build && node scripts/amplify-bundle.mjs",
+    "output_directory": ".amplify"
   },
   "env": {
     "production": {},
